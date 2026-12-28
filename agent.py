@@ -1,4 +1,18 @@
 from google import genai
+from google.genai import types
+
+send_mail = {"name": "send_email",
+            "description": "This assistant is designed to help users summarize emails efficiently.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                      "to": {"type": "string"},
+                      "body": {"type": "string"},
+                    },
+                    "required": ["to", "body"],
+
+                },
+            }
 
 
 email = "Dear Sir/Madam,\n\nI hope this message finds you well. I am writing to " \
@@ -9,7 +23,16 @@ email = "Dear Sir/Madam,\n\nI hope this message finds you well. I am writing to 
 client = genai.Client()
 response = client.models.generate_content(
     model = "gemini-3.5-flash-lite",
-    contents = f"Could you summarize this email?\n\n{email}",
+    contents = "Send 'I am coming' to ali@example.com",
+    config = (types.GenerateContentConfig(
+        system_instruction = "You are an email summarization assistant." \
+        " Your task is to read the provided email and generate a concise summary that captures the main points and intent of the message. Never send an email unless the user explicitly asks." \
+        , tools = [types.Tool(function_declarations=[send_mail])])
+    )
 )
 
-print(response.text)
+for part in response.candidates[0].content.parts:
+    if part.function_call:
+        print("ARAÇ:", part.function_call.name, part.function_call.args)
+    elif part.text:
+        print("METİN:", part.text)
